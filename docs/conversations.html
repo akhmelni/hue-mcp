@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- Source of the conversation images in this folder. Each <section> is one image, in light and dark. -->
+<meta charset="utf-8" />
+<style>
+  :root { --bg: #fff; --text: #1f2328; --muted: #6b7280; --bubble: #f1f1f0; --line: #e4e4e2; --border: #e4e4e2; }
+  .dark { --bg: #161719; --text: #ececea; --muted: #9a9ca1; --bubble: #2a2c30; --line: #303237; --border: #303237; }
+  body { margin: 0; background: transparent; font: 16px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  section { margin: 20px; box-sizing: border-box; width: 760px; padding: 26px 30px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .you { align-self: flex-end; max-width: 78%; background: var(--bubble); padding: 10px 16px; border-radius: 16px; }
+  p { margin: 0 0 10px; }
+  div > :last-child { margin-bottom: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 10px; font-size: 15px; }
+  th { text-align: left; font-weight: 600; }
+  th, td { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 9px; vertical-align: -1px; }
+</style>
+
+<section id="warmer-days">
+  <div class="you">what are my lights like through the day?</div>
+  <div>
+    <table>
+      <tr><th>Time</th><th>Scene</th><th>Light</th><th>Brightness</th></tr>
+      <tr><td>6:45 AM</td><td>Sunrise</td><td><i style="background:#ffab8a"></i>peach and rose</td><td>35%</td></tr>
+      <tr><td>8:30 AM</td><td>Day</td><td><i style="background:#ffd9a6"></i>3000K</td><td>80%</td></tr>
+      <tr><td>Sunset</td><td>Golden hour</td><td><i style="background:#ffbf73"></i>2300K</td><td>60%</td></tr>
+      <tr><td>8:30 PM</td><td>Lamplight</td><td><i style="background:#ffa64d"></i>2000K</td><td>40%</td></tr>
+      <tr><td>10:30 PM</td><td>Ember</td><td><i style="background:#f2641f"></i>deep orange</td><td>15%</td></tr>
+    </table>
+  </div>
+  <div class="you">let's make the day warmer, maybe 2600K</div>
+  <div>
+    <table>
+      <tr><th></th><th>Now</th><th>After</th></tr>
+      <tr><td><b>Day</b> scene, all 7 lights</td><td>3000K, 80%</td><td><b>2600K</b>, 80%</td></tr>
+      <tr><td>Everything else</td><td colspan="2">no change</td></tr>
+    </table>
+    <p>Want me to change it?</p>
+  </div>
+  <div class="you">yes</div>
+  <div>Done. Your days are now 2600K. I saved the old version in case you want it back.</div>
+</section>
+
+<section id="stormy-days">
+  <div class="you">turn the lights off in the morning once it's bright enough, but back on if it gets stormy</div>
+  <div>
+    <p>Your bridge can do this on its own, using the light sensor in your hallway. I'd set up two rules, from 8 AM to 3 PM:</p>
+    <table>
+      <tr><th>When it's been</th><th>Then</th></tr>
+      <tr><td>bright for 10 minutes</td><td>all lights off</td></tr>
+      <tr><td>dark for 10 minutes</td><td>all lights on, 2600K at 80%</td></tr>
+    </table>
+    <p>Should I create them?</p>
+  </div>
+  <div class="you">keep the plant light on all day though</div>
+  <div>Then I'll leave the plant light out of the first rule, so only the other 6 lights turn off. Create both?</div>
+  <div class="you">perfect, do it</div>
+  <div>Both rules are on. It's bright now, so the lights will go off soon.</div>
+</section>
+
+<section id="why-did-they-go-off">
+  <div class="you">my lights just switched off and it's still too dark, they should be on</div>
+  <div>
+    <p>It wasn't the light sensor. An older automation, <b>Morning off</b>, runs at 8:15 and is still switched on. The sensor agrees with you: it's almost pitch dark in there.</p>
+    <table>
+      <tr><th></th><th>Now</th><th>After</th></tr>
+      <tr><td>Lights</td><td>off</td><td>on, in your Sunrise look</td></tr>
+      <tr><td><b>Morning off</b></td><td>on</td><td>paused</td></tr>
+    </table>
+    <p>Want me to fix both?</p>
+  </div>
+  <div class="you">yes please</div>
+  <div>Your lights are back on, and it won't happen again tomorrow.</div>
+</section>

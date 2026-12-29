@@ -6,39 +6,50 @@
 **Control your Philips Hue lights by talking to Claude.** Say what you want in your own words. Claude works
 out the details, shows you what will change, and does it once you say yes.
 
-![The visual view: rooms, scenes and lights, with a color wheel open for one lamp](docs/ui.png)
+**[Set it up by pasting one line into Claude Code →](#set-it-up-with-claude)**
 
-## What it does
+These are real conversations, trimmed, with the details changed.
 
-**See the change before it happens.** Claude shows you a from → to, like this, and waits for your OK:
+### "Make my days warmer"
 
-| Light | Now | After |
-|---|---|---|
-| Desk lamp | off | on, 40%, warm white |
-| Ceiling | on, 100% | on, 60% |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/warmer-days-dark.png">
+  <img src="docs/warmer-days-light.png" width="640" alt="The user asks what their lights are like through the day and Claude lists each scene with its time, color and brightness. They ask for a warmer day, Claude shows 3000K changing to 2600K, and makes the change after they say yes.">
+</picture>
 
-**Open a visual view.** Say "open the Hue UI", and a page opens in your browser with all your rooms, scenes,
-automations and switches. You can use sliders and color wheels there, edit scenes, and choose what each switch
-button does. Changes you make there happen straight away. There's no app to install: it runs on your computer
-while you need it.
+### "Turn them off when it's bright, unless it's stormy"
 
-**Undo things.** Your whole setup is backed up when you first connect, and again piece by piece before each
-edit. Say "put my evening scene back how it was".
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/stormy-days-dark.png">
+  <img src="docs/stormy-days-light.png" width="640" alt="The user asks for lights that go off when it is bright and come back on when it gets stormy. Claude proposes two rules using a light sensor, leaves the plant light out when asked, and creates them after a yes.">
+</picture>
 
-Schedules and other automations are saved on your Hue Bridge, so they keep working when your computer is off.
-The Hue app keeps working too.
+### "Why did my lights just turn off?"
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/why-did-they-go-off-dark.png">
+  <img src="docs/why-did-they-go-off-light.png" width="640" alt="The user says their lights switched off while it is still dark. Claude finds an old automation that caused it, offers to turn the lights on and pause the automation, and does both after a yes.">
+</picture>
+
+## What you get
+
+- **You see every change first.** Claude shows you what will change and waits for your OK.
+- **You can undo things.** Your whole setup is backed up when you first connect, and each thing is saved again
+  before it's edited. Say "put my evening scene back how it was".
+- **It keeps working without Claude.** Schedules, sensor rules and switches live on your Hue Bridge, so they
+  run when your computer is off. The Hue app keeps working too.
 
 ## Things to ask
 
-- "Turn off everything except the bedroom lamp."
-- "Make a movie night scene for the living room: very dim, deep orange."
-- "Set up my lights to follow the day: bright in the morning, golden at sunset, dim red late at night."
-- "Wake me up at 6:30 on weekdays with a slow, reddish light."
-- "When I hold button 1 on the switch, turn the whole house off."
-- "Turn the lights off when the living room is bright enough, and back on if it gets gloomy."
-  (Needs a Hue motion sensor.)
-- "Why did my lights just turn off?"
-- "Do any of my automations clash?"
+| For | Say something like |
+|---|---|
+| 💡 **Lights** | "Turn off everything except the bedroom lamp." |
+| 🎬 **Scenes** | "Make a movie night scene for the living room: very dim, deep orange." |
+| 🌅 **All day** | "Set up my lights to follow the day: bright in the morning, golden at sunset, dim red late at night." |
+| ⏰ **Wake up** | "Wake me up at 6:30 on weekdays with a slow, reddish light." |
+| 🔘 **Switches** | "When I hold button 1 on the switch, turn the whole house off." |
+| ⛅ **Sensors** | "Turn the lights off when the living room is bright enough, and back on if it gets gloomy." <br> <sub>Needs a Hue motion sensor.</sub> |
+| 🔍 **Fixing things** | "Why did my lights just turn off?" <br> "Do any of my automations clash?" |
 
 ## Set it up with Claude
 
@@ -99,15 +110,20 @@ cloned it:
 **Keep the confirmation prompt on for `apply_plan`.** The server can't tell who approved a change, so that
 prompt is your final check. The tools that look things up or preview changes are safe to always allow.
 
-## The visual view
+## Optional: a visual view
 
-Ask Claude to open the Hue UI, or run:
+You can do everything by talking, but there's also a UI for when you'd rather drag a slider or pick a color.
+There's no app to install: it opens in your browser and runs on your computer while you need it.
+
+![The optional UI: rooms, scenes and lights, with a color wheel open for one lamp](docs/ui.png)
+
+Ask Claude to "open the Hue UI", or run:
 
 ```bash
 hue-mcp ui
 ```
 
-This opens a page for lights, scenes, automations and switches, and runs until you press Ctrl+C. Only
+It covers lights, scenes, automations and switches, and runs until you press Ctrl+C. Only
 the browser it opened on your computer can use it. Changes you make there happen straight away, without
 the preview step. It doesn't show light sensor rules yet; use `hue-mcp status` for those.
 
