@@ -9,14 +9,15 @@ A script in four steps. The user always knows which step they're on and what, if
 
 **How to run it**
 
-- Say the lines in quote blocks as written, filling in the [brackets]. Say each step's line *before* doing its
-  work. Add nothing else: no plans, summaries, file paths, version numbers or commands.
+- Say the lines in quote blocks word for word, filling in the [brackets]. Add nothing else: no plans,
+  summaries, file paths, version numbers or commands.
+- **End your turn where it says "Stop here".** Some apps show only the last message of a turn in full and
+  shorten whatever comes before a command or a question card. So the lines that matter are always the last
+  thing you say, with no command, tool or question card after them.
 - **Keep the window tidy.** Every command you run shows up in it, so run only the ones below, joined as
   shown, and don't look around or double-check in between. Give each a plain description, such as "Install
   hue-mcp" or "Connect to the bridge".
 - One step at a time, in order. Don't mention later steps.
-- When you need a choice, use a question card with clickable options (AskUserQuestion) if you have one.
-  Otherwise ask in one short line.
 - If something fails, say what to do about it in one line, fix what you can, and carry on from the same step.
 - Never show or commit the bridge key. Don't change any lights before step 4.
 
@@ -44,54 +45,57 @@ themselves. A new install may only be found from a new shell.
 
 ## Step 2: Connect
 
+First run `node dist/cli.js setup` from the hue-mcp folder, in the background. It waits 5 minutes for the button,
+then does the rest by itself: it saves a full backup, adds hue-mcp and its skills to Claude Code, and prints
+their home. Then say this, leaving out the last line if they're not on a Mac:
+
 > **Step 2 of 4 · Connect your bridge**
 > 👉 Press the big round button on top of your Hue Bridge. I'll notice when you do.
-
-On a Mac, add this line:
-
+>
 > If your Mac asks about finding devices on your network, click **Allow**.
 
-Straight away, run `node dist/cli.js setup` from the hue-mcp folder, in the background. Don't ask if they're
-ready. It waits 5 minutes for the button, then does the rest by itself: it saves a full backup, adds hue-mcp
-and its skills to Claude Code, and prints their home. When it finishes, go on to step 3. If there's a problem:
+**Stop here.** You're called back when the command finishes, so don't wait, check on it or run anything else.
+(If your app can't call you back, say the lines first and run the command normally, with a 6 minute limit.)
 
-- **Time ran out:** "I didn't catch that. Press it once more." Run it again.
+If there's a problem:
+
+- **Time ran out:** run it again, then say "I didn't catch that. Press it once more."
 - **No bridge found:** "I can't find your bridge. What's its IP address? It's in the Hue app, in the bridge's
   settings." Then run `node dist/cli.js setup <address>`.
 - **Can't reach it, on a Mac:** "Your Mac is blocking this app. Turn it on in System Settings → Privacy &
   Security → Local Network, then tell me."
-- **A line starting with "note:"** is something the user should know. Tell them in one line in step 3.
 
-## Step 3: Back up
+## Steps 3 and 4: Back up, then try it
+
+When the command finishes, read what it printed and say all of this in one message. Copy the home exactly as
+printed, from "🏠 Your home" to the end, with every table. It's the best part, so never shorten or describe it.
 
 > **Step 3 of 4 · Back up**
 > ✓ Connected, and your current setup is saved: [what the "Backed up" line says]. I can put any of it back
 > later. I've also added myself to Claude Code, so you can ask from any folder.
-
-For Claude Desktop or another assistant, use `pair` instead of `setup` in step 2, then see "Other assistants"
-in `README.md`.
-
-## Step 4: Show and try
-
-In the same message as step 3, show their home. The setup command already printed it, from "🏠 Your home"
-to the end. Copy all of it exactly, tables included:
-
+>
 > **Step 4 of 4 · Try it**
 > Here's what you have now:
 >
-> [everything the command printed from "🏠 Your home" on]
+> [the home, exactly as printed]
+>
+> **What do you want to try first?**
+> 1. [A quick one, such as "Dim the living room to 30%"]
+> 2. [A bigger one they don't have yet, such as "Lights that follow the day" or "A gentle wake-up light"]
+> 3. Open the visual view, where you can drag sliders and pick colors
 
-Then ask "What do you want to try first?" with three choices that fit what they have, using their own room
-names:
+If the command printed a line starting with "note:", add it to step 3 in one plain line. Use their own room
+names in the choices.
 
-- **A quick one**, such as "Dim the living room to 30%"
-- **A bigger one** they don't have yet, such as "Lights that follow the day" or "A gentle wake-up light"
-- **Open the visual view** (`node dist/cli.js ui`, in the background)
+**Stop here** and wait for their answer. Then do what they pick:
 
-Do what they pick. For anything bigger than a quick one, read the matching skill in `.claude/skills` first.
-Use the command line, because the Hue tools only appear in a new session. For any change, run it without
-`--apply`, show the from → to as a small table, and ask **Do it** / **Not now**. Add `--apply` only after they
-choose **Do it**.
+- **A change:** run it without `--apply`, then show the from → to as a small table ending with "Do it?" and stop
+  again. Add `--apply` only after a clear yes. For anything bigger than a quick one, read the matching skill in
+  `.claude/skills` first. Use the command line, because the Hue tools only appear in a new session.
+- **The visual view:** run `node dist/cli.js ui` in the background.
+
+For Claude Desktop or another assistant, use `pair` instead of `setup` in step 2, show `node dist/cli.js home`
+here, then see "Other assistants" in `README.md`.
 
 ## The end
 
