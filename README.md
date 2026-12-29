@@ -70,7 +70,7 @@ Claude walks you through four steps:
 2. **Connect.** You press the round button on top of your Hue Bridge.
 3. **Back up.** It saves your current rooms, scenes, automations and switches, and adds hue-mcp and its skills
    to your Claude Code settings, so you can ask from any folder.
-4. **Try it.** You pick something to try with your own lights.
+4. **Try it.** It shows you what you have now, and you pick something to try.
 
 <details>
 <summary><strong>Set it up by hand</strong></summary>
@@ -135,7 +135,8 @@ If Claude set this up, the command is `node dist/cli.js` in the hue-mcp folder; 
 shorter `hue-mcp`.
 
 ```bash
-hue-mcp status
+hue-mcp home                                                                    # your home, in short
+hue-mcp status                                                                  # everything, in detail
 hue-mcp set room/Kitchen '{"on":true,"brightness":60,"kelvin":2700}'            # shows from → to
 hue-mcp set room/Kitchen '{"on":true,"brightness":60,"kelvin":2700}' --apply    # does it
 hue-mcp backup                                                                  # saves everything

@@ -11,8 +11,10 @@ A script in four steps. The user always knows which step they're on and what, if
 
 - Say the lines in quote blocks as written, filling in the [brackets]. Say each step's line *before* doing its
   work. Add nothing else: no plans, summaries, file paths, version numbers or commands.
+- **Keep the window tidy.** Every command you run shows up in it, so run only the ones below, joined as
+  shown, and don't look around or double-check in between. Give each a plain description, such as "Install
+  hue-mcp" or "Connect to the bridge".
 - One step at a time, in order. Don't mention later steps.
-- If something is already done, still show that step, with "✓ Already done." after the title.
 - When you need a choice, use a question card with clickable options (AskUserQuestion) if you have one.
   Otherwise ask in one short line.
 - If something fails, say what to do about it in one line, fix what you can, and carry on from the same step.
@@ -25,65 +27,71 @@ If hue-mcp is installed and only the bridge connection is broken, go straight to
 > **Step 1 of 4 · Install**
 > Getting hue-mcp ready. This takes about a minute, and you don't need to do anything.
 
-1. Check for Git and Node.js 22.12 or later. If one is missing or too old, ask first: "You need Node.js, a
-   free tool this runs on. Install it?" (**Install it** / **Not now**). Then:
-   - **macOS:** `brew install node git` if Homebrew is there. Otherwise the installer from nodejs.org, and
-     `xcode-select --install` for Git.
-   - **Windows:** `winget install OpenJS.NodeJS.LTS` and `winget install Git.Git`.
-   - **Linux:** the distribution's packages if they're new enough, otherwise see nodejs.org.
+Run one command: `cd <the hue-mcp folder> && git --version && node --version && npm install --silent`. The folder
+has to stay where it is, so if it was cloned somewhere temporary, move it to the home folder first. `npm
+install` also builds it.
 
-   If they use nvm, fnm, Volta or similar, use that. If a password is needed, give them the one command to
-   run themselves. A new install may only be found from a new shell.
-2. If you're not in the hue-mcp folder yet, clone it into the home folder. It has to stay where it is.
-3. Run `npm install` in it. That also builds it. Run the commands below from this folder.
+It needs Git and Node.js 22.12 or later. If one is missing or too old, ask: "You need Node.js, a free tool this
+runs on. Install it?" (**Install it** / **Not now**). Then:
+
+- **macOS:** `brew install node git` if Homebrew is there. Otherwise the installer from nodejs.org, and
+  `xcode-select --install` for Git.
+- **Windows:** `winget install OpenJS.NodeJS.LTS` and `winget install Git.Git`.
+- **Linux:** the distribution's packages if they're new enough, otherwise see nodejs.org.
+
+If they use nvm, fnm, Volta or similar, use that. If a password is needed, give them the one command to run
+themselves. A new install may only be found from a new shell.
 
 ## Step 2: Connect
 
 > **Step 2 of 4 · Connect your bridge**
 > 👉 Press the big round button on top of your Hue Bridge. I'll notice when you do.
 
-Straight away, run `node dist/cli.js pair` in the background. It waits 5 minutes for the button. Don't ask if
-they're ready. When it finishes, go on by yourself. If there's a problem:
+On a Mac, add this line:
+
+> If your Mac asks about finding devices on your network, click **Allow**.
+
+Straight away, run `node dist/cli.js setup` from the hue-mcp folder, in the background. Don't ask if they're
+ready. It waits 5 minutes for the button, then does the rest by itself: it saves a full backup, adds hue-mcp
+and its skills to Claude Code, and prints their home. When it finishes, go on to step 3. If there's a problem:
 
 - **Time ran out:** "I didn't catch that. Press it once more." Run it again.
 - **No bridge found:** "I can't find your bridge. What's its IP address? It's in the Hue app, in the bridge's
-  settings." Then run `node dist/cli.js pair <address>`.
+  settings." Then run `node dist/cli.js setup <address>`.
 - **Can't reach it, on a Mac:** "Your Mac is blocking this app. Turn it on in System Settings → Privacy &
   Security → Local Network, then tell me."
+- **A line starting with "note:"** is something the user should know. Tell them in one line in step 3.
 
 ## Step 3: Back up
 
-Pairing already saved a full backup and printed what's in it. If it didn't print "Backed up", run
-`node dist/cli.js backup`.
-
 > **Step 3 of 4 · Back up**
-> ✓ Connected, and your current setup is saved: [4 rooms, 20 scenes and 6 automations]. I can put any of it
-> back later.
+> ✓ Connected, and your current setup is saved: [what the "Backed up" line says]. I can put any of it back
+> later. I've also added myself to Claude Code, so you can ask from any folder.
 
-Then connect it to Claude Code, without asking or mentioning it:
+For Claude Desktop or another assistant, use `pair` instead of `setup` in step 2, then see "Other assistants"
+in `README.md`.
 
-1. `claude mcp add --scope user hue -- node "<full path to the hue-mcp folder>/dist/cli.js" mcp`
-2. Copy the folders in the project's `.claude/skills` to `~/.claude/skills`. If the user has a different skill
-   with the same name, leave theirs alone and tell them.
+## Step 4: Show and try
 
-For Claude Desktop or another assistant, see "Other assistants" in `README.md` instead.
-
-## Step 4: Try it
-
-Run `node dist/cli.js status` to see their home. Then:
+In the same message as step 3, show their home. The setup command already printed it, from "🏠 Your home"
+to the end. Copy all of it exactly, tables included:
 
 > **Step 4 of 4 · Try it**
-> I can see [Living room, Kitchen and Bedroom], with [12] lights.
+> Here's what you have now:
+>
+> [everything the command printed from "🏠 Your home" on]
 
-Ask "What do you want to try first?" with three choices that fit what they have, using their own room names:
+Then ask "What do you want to try first?" with three choices that fit what they have, using their own room
+names:
 
 - **A quick one**, such as "Dim the living room to 30%"
 - **A bigger one** they don't have yet, such as "Lights that follow the day" or "A gentle wake-up light"
 - **Open the visual view** (`node dist/cli.js ui`, in the background)
 
-Do what they pick. Read the matching skill in `.claude/skills` first, and use the command line, because the
-Hue tools only appear in a new session. For any change, run it without `--apply`, show the from → to as a small
-table, and ask **Do it** / **Not now**. Add `--apply` only after they choose **Do it**.
+Do what they pick. For anything bigger than a quick one, read the matching skill in `.claude/skills` first.
+Use the command line, because the Hue tools only appear in a new session. For any change, run it without
+`--apply`, show the from → to as a small table, and ask **Do it** / **Not now**. Add `--apply` only after they
+choose **Do it**.
 
 ## The end
 

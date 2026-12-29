@@ -90,7 +90,7 @@ function GroupSection({ group, resources, onOpenLight, showLights }: { group: Re
   const onCount = lights.filter((l) => l.on?.on).length
   const anyOn = grouped?.on?.on ?? onCount > 0
   return (
-    <section className="group">
+    <section className={`group ${anyOn ? '' : 'is-off'}`}>
       <div className="group-header">
         <div>
           <h2>{nameOf(group)}</h2>
@@ -130,11 +130,16 @@ export function LightsView({ onOpenLight }: { onOpenLight: (id: string) => void 
   const homeGroup = home && groupedLightOf(home, resources)
   const rooms = byType(resources, 'room')
   const zones = byType(resources, 'zone')
+  const lights = byType(resources, 'light')
+  const onCount = lights.filter((l) => l.on?.on).length
 
   return (
     <div className="view">
       <header className="view-header">
-        <h1>Lights</h1>
+        <div>
+          <h1>Lights</h1>
+          <span className="muted">{onCount === 0 ? 'Everything is off' : `${onCount} of ${lights.length} on`}</span>
+        </div>
         {homeGroup && (
           <div className="header-actions">
             <button type="button" onClick={() => store.control('grouped_light', homeGroup.id, { on: { on: true } })}>

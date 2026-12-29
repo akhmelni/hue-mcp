@@ -7,19 +7,22 @@ import { discoverBridges, HueBridge, pairWhenPressed } from '../core/bridge.ts'
 import { applyPlan, listBackups, makePlan, restoreOperations, saveFullBackup, type Operation } from '../core/changes.ts'
 import { BACKUP_DIR, loadConfig, saveConfig } from '../core/config.ts'
 import { indexById, labelOf, readState, resolveTarget } from '../core/state.ts'
-import { describeStatus } from '../core/status.ts'
+import { describeHome, describeStatus } from '../core/status.ts'
 import { runMcpServer } from '../mcp/server.ts'
 import { startUiServer } from '../ui-server/server.ts'
+import { addToClaude } from './claude.ts'
 
 const HELP = `hue-mcp ${__VERSION__}: control a Philips Hue bridge. Unofficial.
 
 Setting up
+  setup [ip]                      Do it all: pair, back up, add to Claude Code, show your home
   pair [ip]                       Get a key from the bridge (press its link button when asked),
                                   then back up the current setup
   mcp                             Run the MCP server; your MCP client starts this
   ui [--port <n>] [--no-open]     Open the browser UI, until you press Ctrl+C
 
 Reading
+  home                            Your home in short: rooms, automations and switches
   status                          Lights, scenes, automations, switches and sensors
   find <type> [text]              List resources, e.g. find scene relax
   get <type>/<name|id>            Full JSON of one resource
@@ -83,6 +86,26 @@ async function pair(ip?: string): Promise<void> {
   }
 }
 
+async function setup(ip?: string): Promise<void> {
+  if (loadConfig()) {
+    console.log('Already paired.')
+    const bridge = connect()
+    try {
+      await backUp(bridge)
+    } finally {
+      bridge.close()
+    }
+  } else await pair(ip)
+  const problems = addToClaude()
+  console.log(problems.length ? problems.map((p) => `note: ${p}`).join('\n') : 'Added to Claude Code.')
+  const bridge = connect()
+  try {
+    console.log(`\n${describeHome(await readState(bridge))}`)
+  } finally {
+    bridge.close()
+  }
+}
+
 async function backUp(bridge: HueBridge): Promise<void> {
   const { file, summary } = await saveFullBackup(bridge)
   console.log(`Backed up ${summary}.\nSaved to ${path.join(BACKUP_DIR, file)}`)
@@ -118,6 +141,7 @@ async function main(): Promise<void> {
   if (command === 'mcp' || (!command && !process.stdin.isTTY)) return runMcpServer()
   if (!command) return console.log(HELP)
   if (command === 'pair') return pair(a)
+  if (command === 'setup') return setup(a)
   if (command === 'ui') return ui(values.port, !values['no-open'])
   if (command === 'backups') return console.log(listBackups().map((x) => `${x.file}  ${x.type} "${x.name}"`).join('\n') || 'No backups yet.')
 
@@ -129,6 +153,8 @@ async function main(): Promise<void> {
   const apply = !!values.apply
   try {
     switch (command) {
+      case 'home':
+        return console.log(describeHome(await readState(bridge)))
       case 'status':
         return console.log(describeStatus(await readState(bridge)))
       case 'find': {

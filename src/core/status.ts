@@ -75,3 +75,73 @@ export function describeStatus(state: State): string {
   }
   return out.join('\n')
 }
+
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+const PRESS: Record<string, string> = { all_off: 'lights off', home_off: 'whole home off', do_nothing: 'nothing' }
+
+/** Names come from the bridge, so keep them from breaking the table. Its older API stores some letters as \\u codes. */
+const cell = (text: string): string => text.replace(/\\u([0-9a-f]{4})/gi, (_, code) => String.fromCharCode(parseInt(code, 16))).replace(/[\r\n]+/g, ' ').replace(/\|/g, '\\|')
+
+function table(head: string[], rows: string[][]): string {
+  return [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n')
+}
+
+function describeDays(days: string[] = []): string {
+  const on = DAYS.map((d) => (days.includes(d) ? 1 : 0)).join('')
+  const known: Record<string, string> = { '0000000': 'once', '1111111': 'every day', '1111100': 'weekdays', '0000011': 'weekends' }
+  return known[on] ?? DAYS.filter((d) => days.includes(d)).map((d) => d[0].toUpperCase() + d.slice(1, 3)).join(', ')
+}
+
+/** When an automation starts, with a number to sort by. */
+function startOf(config: any): { at: number; label: string } {
+  const when = config?.when_extended ?? config?.when
+  const point = when?.start_at?.time_point ?? when?.time_point
+  if (point?.type === 'time' && point.time) {
+    const { hour, minute } = point.time
+    return { at: hour * 60 + minute, label: `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}, ${describeDays(when.recurrence_days)}` }
+  }
+  if (point?.type) return { at: 18 * 60, label: `${point.type[0].toUpperCase()}${point.type.slice(1)}, ${describeDays(when.recurrence_days)}` }
+  return { at: 24 * 60, label: 'When needed' }
+}
+
+/** The home as a few short Markdown tables, to show someone at the end of setup. */
+export function describeHome(state: State): string {
+  const byId = indexById(state)
+  const name = (id?: string): string => cell(nameOf(id ? byId.get(id) : undefined, byId))
+  const of = (type: string): Resource[] => state.filter((r) => r.type === type)
+  const count = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
+
+  const lights = of('light')
+  const showLight = (id: string): string => {
+    const l = byId.get(id)!
+    return l.on?.on ? `💡 ${name(id)} ${Math.round(l.dimming?.brightness ?? 100)}%` : `${name(id)} off`
+  }
+  const rooms = of('room').map((r) => ({ label: name(r.id), ids: lightsInGroup(r, byId) }))
+  const placed = new Set(rooms.flatMap((r) => r.ids))
+  const loose = lights.filter((l) => !placed.has(l.id)).map((l) => l.id)
+  if (loose.length) rooms.push({ label: 'No room', ids: loose })
+
+  const switches: string[][] = []
+  const routines: { at: number; row: string[] }[] = []
+  for (const s of of('smart_scene').filter((x) => x.state === 'active')) routines.push({ at: -1, row: ['All day', `**${name(s.id)}** changes the lights as the day goes on`] })
+  for (const b of of('behavior_instance')) {
+    const buttons = Object.entries<any>(b.configuration?.buttons ?? {})
+    if (b.script_id !== ACCESSORY_SCRIPT) {
+      const { at, label } = startOf(b.configuration)
+      routines.push({ at, row: [label, `**${name(b.id)}**${b.enabled ? '' : ' (paused)'}`] })
+      continue
+    }
+    const press = (p: any): string => (PRESS[p?.action] ?? cell(describePress(p, (id) => nameOf(id ? byId.get(id) : undefined, byId)))).replace(/^\{.*/, 'custom')
+    for (const { number, config } of buttons.map(([id, config]) => ({ number: byId.get(id)?.metadata?.control_id ?? 0, config })).sort((x, y) => x.number - y.number)) {
+      switches.push([`${name(b.configuration?.device?.rid)}, button ${number}`, press(config.on_short_release), press(config.on_long_press)])
+    }
+  }
+  for (const r of of('sensor_rule')) routines.push({ at: 25 * 60, row: [r.when ? `When it's ${r.when}` : 'Light sensor', `**${cell(r.metadata?.name ?? 'Rule')}**${r.enabled ? '' : ' (paused)'}`] })
+  routines.sort((x, y) => x.at - y.at)
+
+  const out = [`**🏠 Your home:** ${count(of('room').length, 'room')}, ${count(lights.length, 'light')}, ${count(of('scene').length + of('smart_scene').length, 'scene')}`]
+  if (rooms.length) out.push(table(['Room', 'Lights right now'], rooms.map((r) => [`**${r.label}**`, r.ids.map(showLight).join(' · ') || 'no lights'])))
+  if (routines.length) out.push('**⏰ What happens by itself**', table(['When', 'What'], routines.map((r) => r.row)))
+  if (switches.length) out.push('**🔘 Switches**', table(['Button', 'Press', 'Hold'], switches))
+  return out.join('\n\n')
+}

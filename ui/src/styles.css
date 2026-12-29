@@ -124,7 +124,7 @@ input[type='time'] {
 
 .app {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 220px minmax(0, 1fr);
   height: 100vh;
   overflow: hidden;
 }
@@ -138,19 +138,47 @@ input[type='time'] {
   gap: 2px;
 }
 .brand {
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
   font-size: 15px;
-  padding: 4px 10px 16px;
+  padding: 0 10px 20px;
+}
+.brand img {
+  width: 26px;
+  height: 26px;
 }
 .nav-item {
-  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   background: transparent;
   border-color: transparent;
+  color: var(--muted);
   padding: 9px 10px;
 }
-.nav-item.is-active {
+.nav-item:hover:not(:disabled) {
+  background: var(--surface);
+  color: var(--text);
+}
+.nav-item svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-item.is-active,
+.nav-item.is-active:hover {
   background: var(--surface-2);
   border-color: transparent;
+  color: var(--text);
+}
+.nav-item.is-active svg {
+  color: var(--accent);
 }
 .sidebar-footer {
   margin-top: auto;
@@ -181,18 +209,20 @@ input[type='time'] {
   flex-direction: column;
 }
 .view {
-  padding: 28px 32px 48px;
-  max-width: 1100px;
+  padding: 40px 32px 64px;
+  max-width: 1080px;
   width: 100%;
+  margin: 0 auto;
 }
 .view-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 .view-header h1 {
-  font-size: 26px;
+  font-size: 28px;
+  letter-spacing: -0.02em;
 }
 .header-actions {
   display: flex;
@@ -283,6 +313,40 @@ input[type='time'] {
 .slider.has-track::-webkit-slider-thumb {
   margin-top: -4px;
 }
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--pct), var(--surface-3) var(--pct));
+}
+.slider.has-track::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--track);
+}
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+/* A light's slider takes its color, and goes gray when it's off. */
+.light-card.is-on .slider {
+  --accent: var(--light);
+}
+.light-card:not(.is-on) .slider,
+.group.is-off .group-controls .slider {
+  --accent: #454c5b;
+}
+.light-card:not(.is-on) .slider::-webkit-slider-thumb,
+.group.is-off .group-controls .slider::-webkit-slider-thumb {
+  background: #9aa2b1;
+}
+.light-card:not(.is-on) .slider::-moz-range-thumb,
+.group.is-off .group-controls .slider::-moz-range-thumb {
+  background: #9aa2b1;
+}
 .slider:disabled {
   opacity: 0.4;
 }
@@ -292,9 +356,9 @@ input[type='time'] {
 .group {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px;
-  margin-bottom: 16px;
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 18px;
 }
 .group-header {
   display: flex;
@@ -341,9 +405,9 @@ input[type='time'] {
 
 .light-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 .light-card {
   position: relative;
@@ -1212,4 +1276,52 @@ input[type='time'] {
 }
 .timeline-segment.is-sunset {
   box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* ---------- window sizes ---------- */
+
+/* Room to keep the lights centered beside an open light panel. */
+@media (min-width: 1280px) {
+  .app.has-panel .main {
+    padding-right: 360px;
+  }
+}
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .sidebar {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand,
+  .sidebar-footer,
+  .nav-item svg {
+    display: none;
+  }
+  .view {
+    padding: 20px 16px 40px;
+  }
+  .group {
+    padding: 16px;
+  }
+  .group-header,
+  .automation {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .group-controls {
+    width: 100%;
+  }
+  .device-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel {
+    width: 100%;
+  }
 }
