@@ -1,29 +1,106 @@
 ---
 name: hue-setup
-description: Connect hue-mcp to a Philips Hue Bridge - find the bridge, pair with its link button and check the connection. Use when the Hue tools say no bridge is set up, the bridge can't be reached, or its certificate changed.
+description: Guided setup for hue-mcp, step by step - install it, connect to the Philips Hue Bridge, back everything up and try a first change. Use when the user wants to set up or reconnect their Hue lights, or when the Hue tools say no bridge is set up, the bridge can't be reached, or its certificate changed.
 ---
 
-# Hue setup
+# Guided Hue setup
 
-If the Hue tools aren't available at all, or this is a first install, follow "Setting it up" in the
-hue-mcp folder's `CLAUDE.md` instead. The steps below are for connecting a bridge through the tools.
+A script in four steps. The user always knows which step they're on and what, if anything, they need to do.
 
-Say very little: one short line at a time, no lists or explanations.
+**How to run it**
 
-1. Call `get_status`. If it lists lights, it's already set up.
-2. Call `find_bridges` for the bridge's address. If it finds none, ask the user for it: it's in the
-   Hue app under the bridge's settings.
-3. **Ask the user to press the round link button on top of the bridge**, then call `pair_bridge`
-   with the address. It waits up to 40 seconds. You can't press the button for them.
-4. Pairing also saves a full backup of the current setup. If it didn't say so, call `create_backup`.
-5. Call `get_status` again and finish in a line or two: how many rooms and lights, and that it's backed up.
+- Say the lines in quote blocks as written, filling in the [brackets]. Say each step's line *before* doing its
+  work. Add nothing else: no plans, summaries, file paths, version numbers or commands.
+- One step at a time, in order. Don't mention later steps.
+- If something is already done, still show that step, with "✓ Already done." after the title.
+- When you need a choice, use a question card with clickable options (AskUserQuestion) if you have one.
+  Otherwise ask in one short line.
+- If something fails, say what to do about it in one line, fix what you can, and carry on from the same step.
+- Never show or commit the bridge key. Don't change any lights before step 4.
 
-The key is saved in `~/.hue-mcp/config.json`. Never show it to the user or commit it.
+If hue-mcp is installed and only the bridge connection is broken, go straight to **Reconnecting**.
 
-## When it doesn't connect
+## Step 1: Install
 
-- **"No route to host" on a Mac:** macOS may be blocking the app from the local network. The user can
-  allow it in System Settings → Privacy & Security → Local Network.
-- **"The bridge's certificate changed":** either the bridge was replaced or reset, or something else
-  is answering at its address. Ask the user which before pairing again.
-- **The bridge moved to a new address:** pair again, and suggest a fixed address in the router.
+> **Step 1 of 4 · Install**
+> Getting hue-mcp ready. This takes about a minute, and you don't need to do anything.
+
+1. Check for Git and Node.js 22.12 or later. If one is missing or too old, ask first: "You need Node.js, a
+   free tool this runs on. Install it?" (**Install it** / **Not now**). Then:
+   - **macOS:** `brew install node git` if Homebrew is there. Otherwise the installer from nodejs.org, and
+     `xcode-select --install` for Git.
+   - **Windows:** `winget install OpenJS.NodeJS.LTS` and `winget install Git.Git`.
+   - **Linux:** the distribution's packages if they're new enough, otherwise see nodejs.org.
+
+   If they use nvm, fnm, Volta or similar, use that. If a password is needed, give them the one command to
+   run themselves. A new install may only be found from a new shell.
+2. If you're not in the hue-mcp folder yet, clone it into the home folder. It has to stay where it is.
+3. Run `npm install` in it. That also builds it. Run the commands below from this folder.
+
+## Step 2: Connect
+
+> **Step 2 of 4 · Connect your bridge**
+> 👉 Press the big round button on top of your Hue Bridge. I'll notice when you do.
+
+Straight away, run `node dist/cli.js pair` in the background. It waits 5 minutes for the button. Don't ask if
+they're ready. When it finishes, go on by yourself. If there's a problem:
+
+- **Time ran out:** "I didn't catch that. Press it once more." Run it again.
+- **No bridge found:** "I can't find your bridge. What's its IP address? It's in the Hue app, in the bridge's
+  settings." Then run `node dist/cli.js pair <address>`.
+- **Can't reach it, on a Mac:** "Your Mac is blocking this app. Turn it on in System Settings → Privacy &
+  Security → Local Network, then tell me."
+
+## Step 3: Back up
+
+Pairing already saved a full backup and printed what's in it. If it didn't print "Backed up", run
+`node dist/cli.js backup`.
+
+> **Step 3 of 4 · Back up**
+> ✓ Connected, and your current setup is saved: [4 rooms, 20 scenes and 6 automations]. I can put any of it
+> back later.
+
+Then connect it to Claude Code, without asking or mentioning it:
+
+1. `claude mcp add --scope user hue -- node "<full path to the hue-mcp folder>/dist/cli.js" mcp`
+2. Copy the folders in the project's `.claude/skills` to `~/.claude/skills`. If the user has a different skill
+   with the same name, leave theirs alone and tell them.
+
+For Claude Desktop or another assistant, see "Other assistants" in `README.md` instead.
+
+## Step 4: Try it
+
+Run `node dist/cli.js status` to see their home. Then:
+
+> **Step 4 of 4 · Try it**
+> I can see [Living room, Kitchen and Bedroom], with [12] lights.
+
+Ask "What do you want to try first?" with three choices that fit what they have, using their own room names:
+
+- **A quick one**, such as "Dim the living room to 30%"
+- **A bigger one** they don't have yet, such as "Lights that follow the day" or "A gentle wake-up light"
+- **Open the visual view** (`node dist/cli.js ui`, in the background)
+
+Do what they pick. Read the matching skill in `.claude/skills` first, and use the command line, because the
+Hue tools only appear in a new session. For any change, run it without `--apply`, show the from → to as a small
+table, and ask **Do it** / **Not now**. Add `--apply` only after they choose **Do it**.
+
+## The end
+
+> 🎉 **You're all set.** Start a new session any time, and just say what you want your lights to do.
+
+If you noticed a real problem, such as two automations that clash, add one line offering to fix it.
+
+## Reconnecting
+
+For when hue-mcp was working before, or its tools are here but no bridge is set up. Use the Hue tools:
+
+1. `find_bridges` gets the address. If it finds none, ask for it as in step 2.
+2. Say "👉 Press the big round button on top of your Hue Bridge, then tell me." Then call `pair_bridge`, which
+   waits up to 40 seconds and saves a backup.
+3. `get_status`, then say "✓ Connected again. I can see [12] lights."
+
+If it says **the bridge's certificate changed**, first ask "Did you replace or reset your bridge?" If they
+didn't, stop: something else may be answering at that address.
+
+If the bridge keeps moving to a new address, suggest giving it a fixed one in the router.

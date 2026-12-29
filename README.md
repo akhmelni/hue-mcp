@@ -57,18 +57,16 @@ You need a Hue Bridge and [Claude Code](https://claude.com/claude-code), on a co
 as the bridge. Open Claude Code and paste this:
 
 ```
-Set up https://github.com/akhmelni/hue-mcp for me. Clone it, then follow the setup steps in its CLAUDE.md.
+Set up https://github.com/akhmelni/hue-mcp for me. Clone it, then follow its hue-setup skill exactly.
 ```
 
-Claude does the rest with you. It:
+Claude walks you through four steps:
 
-1. installs anything that's missing, such as Node.js, after asking you
-2. downloads and builds hue-mcp
-3. connects to your bridge, asking you to press the round button on top of it
-4. **saves a backup of your current setup**: rooms, scenes, automations and switches
-5. adds hue-mcp and its skills to your Claude Code settings, so you can ask from any folder
-
-Then start a new session and ask "what are my lights doing?"
+1. **Install.** It downloads and builds hue-mcp. If Node.js or Git is missing, it asks before installing it.
+2. **Connect.** You press the round button on top of your Hue Bridge.
+3. **Back up.** It saves your current rooms, scenes, automations and switches, and adds hue-mcp and its skills
+   to your Claude Code settings, so you can ask from any folder.
+4. **Try it.** You pick something to try with your own lights.
 
 <details>
 <summary><strong>Set it up by hand</strong></summary>
