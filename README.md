@@ -1,7 +1,12 @@
 # hue-mcp
 
+[![CI](https://github.com/akhmelni/hue-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/akhmelni/hue-mcp/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **Control your Philips Hue lights by talking to Claude.** Say what you want in your own words. Claude works
 out the details, shows you what will change, and does it once you say yes.
+
+![The visual view: rooms, scenes and lights, with a color wheel open for one lamp](docs/ui.png)
 
 ## What it does
 
@@ -25,34 +30,15 @@ The Hue app keeps working too.
 
 ## Things to ask
 
-**Right now**
 - "Turn off everything except the bedroom lamp."
-- "Dim the living room to 30% and make it cozy."
-
-**Scenes**
 - "Make a movie night scene for the living room: very dim, deep orange."
-- "My evening scene is too bright. Make it warmer and dimmer."
-
-**Through the day**
 - "Set up my lights to follow the day: bright in the morning, golden at sunset, dim red late at night."
 - "Wake me up at 6:30 on weekdays with a slow, reddish light."
-- "Fade everything out over 15 minutes at 10:15 on weeknights."
-
-**Switches**
-- "What does each button on my switch do?"
-- "When I hold button 1, turn the whole house off."
-- "Make button 3 go through my party scenes."
-
-**Light sensor** (built into Hue motion sensors)
+- "When I hold button 1 on the switch, turn the whole house off."
 - "Turn the lights off when the living room is bright enough, and back on if it gets gloomy."
-- "The lights came on too early today. Adjust it."
-
-**Finding out**
-- "What will my lights do today?"
+  (Needs a Hue motion sensor.)
 - "Why did my lights just turn off?"
 - "Do any of my automations clash?"
-
-*Unofficial. Not affiliated with or endorsed by Signify or Philips Hue.*
 
 ## Set it up with Claude
 
@@ -71,14 +57,12 @@ Claude does the rest with you. It:
 4. **saves a backup of your current setup**: rooms, scenes, automations and switches
 5. connects itself to your lights, and shows you what it found
 
-Then start a new session and ask something like "what are my lights doing?" or "make the evenings warmer".
-
-If you change your mind about anything, ask Claude to restore it from the backup.
+Then start a new session and ask "what are my lights doing?"
 
 <details>
 <summary><strong>Set it up by hand</strong></summary>
 
-You need Git and [Node.js](https://nodejs.org) 20 or later. hue-mcp isn't on npm, so build it from source:
+You need Git and [Node.js](https://nodejs.org) 22.12 or later. hue-mcp isn't on npm, so build it from source:
 
 ```bash
 git clone https://github.com/akhmelni/hue-mcp.git
@@ -176,15 +160,11 @@ shown the preview.
   If you didn't, something else may be answering at its address.
 - **The bridge got a new address:** pair again, and give it a fixed address in your router.
 
-## Development
+## Contributing
 
-```bash
-npm test             # builds, then tests against a pretend bridge; no lights involved (needs openssl)
-npm run typecheck
-```
-
-`src/core` holds everything about the bridge. The MCP server, command line and UI are thin layers on top.
+See [CONTRIBUTING.md](CONTRIBUTING.md). You don't need any lights to work on it: the tests use a pretend
+bridge.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Unofficial: not affiliated with or endorsed by Signify or Philips Hue.

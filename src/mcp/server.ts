@@ -79,7 +79,6 @@ export async function runMcpServer(): Promise<void> {
   }
 
   const READ = { readOnlyHint: true, openWorldHint: false }
-  const PLAN = { readOnlyHint: true, openWorldHint: false }
 
   server.registerTool('get_status', {
     title: 'Lights at a glance',
@@ -108,7 +107,7 @@ export async function runMcpServer(): Promise<void> {
     title: 'Preview a change',
     description: 'Previews changes to lights, rooms, scenes, smart scenes, automations and switches as from → to, including every light affected. Changes nothing. Put changes that belong together in one plan.',
     inputSchema: { operations: z.array(operation).min(1).max(50) },
-    annotations: PLAN
+    annotations: READ
   }, ({ operations }) => plan(operations as Operation[]))
 
   server.registerTool('plan_sensor_rule', {
@@ -126,7 +125,7 @@ export async function runMcpServer(): Promise<void> {
       watch: lightNames.optional().describe('Lights that decide whether the rule acts: "on" rules act only when all of these are off, "off" rules when any is on. Defaults to `lights`. Leave out lights that stay on all day, or an "on" rule never acts.'),
       sensor: z.string().optional().describe('Sensor name, needed only if there are several.')
     },
-    annotations: PLAN
+    annotations: READ
   }, (rule) => plan([{ action: 'sensor_rule', rule }]))
 
   server.registerTool('plan_light_levels', {
@@ -137,7 +136,7 @@ export async function runMcpServer(): Promise<void> {
       bright_from: z.number().int().min(1).max(65534),
       sensor: z.string().optional()
     },
-    annotations: PLAN
+    annotations: READ
   }, (levels) => plan([{ action: 'light_levels', levels }]))
 
   server.registerTool('create_backup', {
@@ -165,7 +164,7 @@ export async function runMcpServer(): Promise<void> {
       file: z.string().describe('File name from list_backups'),
       item: z.string().optional().describe('With a full backup, restore only this: "type/Name" or "type/id". Leave out to restore everything that differs.')
     },
-    annotations: PLAN
+    annotations: READ
   }, async ({ file, item }) => {
     const { operations, notes } = await restoreOperations(connected(), file, item)
     if (!operations.length) return text(['Everything already matches this backup.', ...notes.map((n) => `note: ${n}`)].join('\n'))

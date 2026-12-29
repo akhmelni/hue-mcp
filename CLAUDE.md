@@ -15,13 +15,13 @@ Take the user through this. Do the work yourself and keep them posted in a line 
 assume they've never used a terminal. The only things they need to do are answer your questions and press
 one button. Skip whatever is already done.
 
-1. **Install what's missing.** You need Git and Node.js 20 or later: check `git --version` and
+1. **Install what's missing.** You need Git and Node.js 22.12 or later: check `git --version` and
    `node --version`. If one is missing or too old, tell the user what you'd install and how, and install it
    once they agree:
    - **macOS:** `brew install node git` if Homebrew is there. Without it, use the installer from
      nodejs.org, and `xcode-select --install` for Git.
    - **Windows:** `winget install OpenJS.NodeJS.LTS` and `winget install Git.Git`.
-   - **Linux:** the distribution's packages, if they offer Node 20 or later; otherwise see nodejs.org.
+   - **Linux:** the distribution's packages, if they offer Node 22.12 or later; otherwise see nodejs.org.
 
    If they already manage Node with nvm, fnm, Volta or similar, use that. If a step needs a password, give
    the user the command to run themselves. A new install may only be found from a new shell.

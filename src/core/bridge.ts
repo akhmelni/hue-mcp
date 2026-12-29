@@ -17,6 +17,25 @@ function parseAddress(address: string): { host: string; port: number } {
   return { host, port: port ? Number(port) : 443 }
 }
 
+/** Says what a connection problem means and what to do, instead of an error code. */
+function explain(err: Error, address: string): Error {
+  switch ((err as NodeJS.ErrnoException).code) {
+    case 'EHOSTUNREACH':
+    case 'ENETUNREACH':
+    case 'EHOSTDOWN': {
+      const mac = process.platform === 'darwin' ? ' On a Mac, also check that this app is allowed under System Settings → Privacy & Security → Local Network.' : ''
+      return new HueError(`Can't reach the bridge at ${address}. Check that this computer is on the same network, and that the bridge is on and still at that address.${mac}`)
+    }
+    case 'ECONNREFUSED':
+      return new HueError(`Something at ${address} answered, but it isn't a Hue Bridge. The bridge may have a new address: pair again to find it.`)
+    case 'ECONNRESET':
+    case 'EPIPE':
+      return new HueError('The bridge closed the connection. Try again in a moment.')
+    default:
+      return err
+  }
+}
+
 interface Pin {
   get(): string | undefined
   learn(fingerprint: string): void
@@ -39,10 +58,10 @@ function pinnedAgent(address: string, pin: Pin, keepAlive: boolean): https.Agent
       done = true
       clearTimeout(timer)
       if (err) socket?.destroy()
-      callback(err, err ? undefined : socket)
+      callback(err && explain(err, address), err ? undefined : socket)
     }
     const socket = tls.connect({ host, port, rejectUnauthorized: false })
-    const timer = setTimeout(() => finish(new HueError(`Bridge at ${address} did not respond`), socket), 8000)
+    const timer = setTimeout(() => finish(Object.assign(new Error(), { code: 'EHOSTUNREACH' }), socket), 8000)
     socket.once('secureConnect', () => {
       const fingerprint = socket.getPeerCertificate().fingerprint256
       const pinned = pin.get()
@@ -90,11 +109,13 @@ function rawRequest(agent: https.Agent, address: string, method: string, path: s
       res.on('error', reject)
     })
     req.on('timeout', () => req.destroy(new HueError(`Bridge at ${address} did not respond`)))
-    req.on('error', reject)
+    req.on('error', (err) => reject(explain(err, address)))
     if (payload) req.write(payload)
     req.end()
   })
 }
+
+const REFUSED = 'The bridge no longer accepts this key. It may have been reset or the key removed: pair again.'
 
 export class HueBridge extends EventEmitter {
   readonly config: BridgeConfig
@@ -118,6 +139,7 @@ export class HueBridge extends EventEmitter {
   async clip(method: string, path: string, body?: unknown): Promise<any[]> {
     const res = await rawRequest(this.agent, this.config.ip, method, `/clip/v2/${path}`, body, this.config.appKey)
     if (res.status >= 400 || res.body?.errors?.length) {
+      if (res.status === 401 || res.status === 403) throw new HueError(REFUSED)
       const detail = res.body?.errors?.map((e: { description: string }) => e.description).join('; ')
       throw new HueError(detail || `Bridge returned HTTP ${res.status}`)
     }
@@ -129,7 +151,7 @@ export class HueBridge extends EventEmitter {
     const res = await rawRequest(this.agent, this.config.ip, method, `/api/${encodeURIComponent(this.config.appKey)}${path}`, body)
     if (res.status >= 400) throw new HueError(`Bridge returned HTTP ${res.status}`)
     const failed = Array.isArray(res.body) ? res.body.find((r) => r?.error) : undefined
-    if (failed) throw new HueError(failed.error.description)
+    if (failed) throw new HueError(failed.error.type === 1 ? REFUSED : failed.error.description)
     return res.body
   }
 

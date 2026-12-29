@@ -31,7 +31,7 @@ test('pairing waits for the button and saves a private file', async () => {
   assert.match(paired.content[0].text, /Paired\. Lights: Desk, Shelf, Strip/)
   assert.match(paired.content[0].text, /Saved a backup of the current setup \(1 zone, 2 scenes, 1 smart scene/)
   assert.doesNotMatch(paired.content[0].text, new RegExp(KEY))
-  assert.equal(fs.statSync(path.join(home, 'config.json')).mode & 0o777, 0o600)
+  if (process.platform !== 'win32') assert.equal(fs.statSync(path.join(home, 'config.json')).mode & 0o777, 0o600)
 })
 
 test('the UI answers only the browser it signed in', async () => {
@@ -66,4 +66,15 @@ test('the UI answers only the browser it signed in', async () => {
   } finally {
     ui.kill()
   }
+})
+
+test('connection problems say what to do', async () => {
+  const status = async (changes) => {
+    const other = await connectClient({ ...env, ...changes })
+    const result = await other.callTool({ name: 'get_status', arguments: {} })
+    await other.close()
+    return result.content[0].text
+  }
+  assert.match(await status({ HUE_BRIDGE_IP: '127.0.0.1:1' }), /isn't a Hue Bridge.*pair again/)
+  assert.match(await status({ HUE_APP_KEY: 'old-key' }), /no longer accepts this key/)
 })

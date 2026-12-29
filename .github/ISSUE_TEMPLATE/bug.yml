@@ -1,0 +1,22 @@
+name: Something isn't working
+description: Tell us what happened. Claude can help you fill this in.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What you asked for or ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Your setup
+      description: Operating system, Node version, bridge model, and the Hue device involved if there is one.
+      placeholder: macOS 26, Node 24, Hue Bridge Pro, tap dial switch
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Output
+      description: Any error, and the planned from → to if there was one. Never include your bridge key or anything from ~/.hue-mcp/config.json.
+      render: text
