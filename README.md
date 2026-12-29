@@ -6,7 +6,11 @@
 **Control your Philips Hue lights by talking to Claude.** Say what you want in your own words. Claude works
 out the details, shows you what will change, and does it once you say yes.
 
-**[Set it up by pasting one line into Claude Code →](#set-it-up-with-claude)**
+Paste this into Claude Code to set it up:
+
+```
+Set up https://github.com/akhmelni/hue-mcp for me. Clone it, then follow its hue-setup skill exactly.
+```
 
 These are real conversations, trimmed, with the details changed.
 
