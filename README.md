@@ -1,24 +1,56 @@
 # hue-mcp
 
-Tell your AI assistant how you want your Philips Hue lights to work, and see exactly what will change
-before it happens.
+**Control your Philips Hue lights by talking to Claude.** Say what you want in your own words. Claude works
+out the details, shows you what will change, and does it once you say yes.
 
-> "Make the daytime light warmer." · "Turn the office off when it's bright enough, and back on if it
-> gets gloomy." · "Hold button 1 to turn everything off except the bedroom lamp."
+## What it does
 
-hue-mcp is an [MCP](https://modelcontextprotocol.io) server that talks directly to your Hue Bridge
-over your local network. It also has a command line and an optional browser UI.
+**See the change before it happens.** Claude shows you a from → to, like this, and waits for your OK:
 
-- **Preview first.** Every change is planned as from → to, listing each light it affects. Applying it
-  is a separate step, and it's refused if the bridge changed in between.
-- **Backups.** Your whole setup is saved when you connect, and each scene, automation, switch and sensor
-  rule again before it's changed or deleted. Restore everything, or just one thing.
-- **More than on and off.** Scenes, time-of-day smart scenes, wake-up and bedtime fades, schedules, and
-  what each switch button does.
-- **Light sensor rules.** Lights that follow how bright the room is, using the sensor in a Hue motion
-  sensor.
+| Light | Now | After |
+|---|---|---|
+| Desk lamp | off | on, 40%, warm white |
+| Ceiling | on, 100% | on, 60% |
 
-Automations and rules run on the bridge itself, so they keep working with your computer off.
+**Open a visual view.** Say "open the Hue UI", and a page opens in your browser with all your rooms, scenes,
+automations and switches. You can use sliders and color wheels there, edit scenes, and choose what each switch
+button does. Changes you make there happen straight away. There's no app to install: it runs on your computer
+while you need it.
+
+**Undo things.** Your whole setup is backed up when you first connect, and again piece by piece before each
+edit. Say "put my evening scene back how it was".
+
+Schedules and other automations are saved on your Hue Bridge, so they keep working when your computer is off.
+The Hue app keeps working too.
+
+## Things to ask
+
+**Right now**
+- "Turn off everything except the bedroom lamp."
+- "Dim the living room to 30% and make it cozy."
+
+**Scenes**
+- "Make a movie night scene for the living room: very dim, deep orange."
+- "My evening scene is too bright. Make it warmer and dimmer."
+
+**Through the day**
+- "Set up my lights to follow the day: bright in the morning, golden at sunset, dim red late at night."
+- "Wake me up at 6:30 on weekdays with a slow, reddish light."
+- "Fade everything out over 15 minutes at 10:15 on weeknights."
+
+**Switches**
+- "What does each button on my switch do?"
+- "When I hold button 1, turn the whole house off."
+- "Make button 3 go through my party scenes."
+
+**Light sensor** (built into Hue motion sensors)
+- "Turn the lights off when the living room is bright enough, and back on if it gets gloomy."
+- "The lights came on too early today. Adjust it."
+
+**Finding out**
+- "What will my lights do today?"
+- "Why did my lights just turn off?"
+- "Do any of my automations clash?"
 
 *Unofficial. Not affiliated with or endorsed by Signify or Philips Hue.*
 
@@ -83,9 +115,9 @@ cloned it:
 **Keep the confirmation prompt on for `apply_plan`.** The server can't tell who approved a change, so that
 prompt is your final check. The tools that look things up or preview changes are safe to always allow.
 
-## Browser UI
+## The visual view
 
-Ask Claude to open it, or run:
+Ask Claude to open the Hue UI, or run:
 
 ```bash
 hue-mcp ui
@@ -108,7 +140,11 @@ hue-mcp backup                                                                  
 hue-mcp help
 ```
 
-## Tools
+## Under the hood
+
+hue-mcp is an [MCP](https://modelcontextprotocol.io) server: it gives an AI assistant these tools, and talks
+directly to your bridge over your local network. A change is refused if the bridge changed after you were
+shown the preview.
 
 | Tool | What it does |
 |---|---|

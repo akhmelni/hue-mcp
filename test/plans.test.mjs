@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { id } from './fake-bridge.mjs'
-import { apply, bridge, call, client, plan, update, useBridge } from './helpers.mjs'
+import { apply, bridge, CLI, call, client, plan, update, useBridge } from './helpers.mjs'
 
 useBridge()
 
 test('read-only tools are marked as such', async () => {
   const { tools } = await client.listTools()
   assert.deepEqual(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort(), ['apply_plan', 'create_backup', 'pair_bridge'])
+})
+
+test('the assistant is told how to open the UI from any folder', () => {
+  assert.ok(client.getInstructions().includes(`node ${JSON.stringify(CLI)} ui`))
 })
 
 test('status reads the bridge', async () => {
