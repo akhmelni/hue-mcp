@@ -72,8 +72,8 @@ async function pair(ip?: string): Promise<void> {
     if (found.length > 1) throw new Error(`Several bridges found. Run "hue-mcp pair <ip>" with one of: ${found.map((b) => b.ip).join(', ')}`)
     address = found[0].ip
   }
-  console.log(`Press the round link button on top of the bridge at ${address} (waiting 60 seconds)…`)
-  saveConfig(await pairWhenPressed(address, 60_000))
+  console.log(`Press the round link button on top of the bridge at ${address} (waiting 5 minutes)…`)
+  saveConfig(await pairWhenPressed(address, 5 * 60_000))
   console.log('Paired.')
   const bridge = connect()
   try {

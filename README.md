@@ -66,7 +66,7 @@ Claude does the rest with you. It:
 2. downloads and builds hue-mcp
 3. connects to your bridge, asking you to press the round button on top of it
 4. **saves a backup of your current setup**: rooms, scenes, automations and switches
-5. connects itself to your lights, and shows you what it found
+5. adds hue-mcp and its skills to your Claude Code settings, so you can ask from any folder
 
 Then start a new session and ask "what are my lights doing?"
 
