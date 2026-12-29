@@ -56,4 +56,8 @@ slots with a `start_time` (`{"kind":"time","time":{"hour":8,"minute":0,"second":
   start it again, such as a scheduled automation or a switch button.
 - To change a look, edit the scene in the slot rather than the smart scene.
 
-Anything edited or deleted is backed up first: see `list_backups` and `plan_restore`.
+## Backups
+
+Anything edited or deleted is backed up first, and pairing saves a full backup. `list_backups` shows them;
+`plan_restore` previews putting one back, with `item` (`"scene/<name>"`) to take one thing out of a full
+backup. Before a big rework, call `create_backup`.

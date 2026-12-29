@@ -20,6 +20,8 @@ export interface SensorRuleInput {
   watch?: string[]
   /** Name of the sensor, needed only when there are several. */
   sensor?: string
+  /** False keeps the rule but pauses it. */
+  enabled?: boolean
 }
 
 /** Hidden light groups this tool makes for its rules start with this, so it only ever cleans up its own. */
@@ -206,7 +208,7 @@ export function prepareSensorRule(input: SensorRuleInput, state: State): Prepare
     id: existing?.id ?? '(new rule)',
     type: 'sensor_rule',
     metadata: { name },
-    enabled: true,
+    enabled: input.enabled ?? true,
     sensor: levels.metadata!.name,
     when: input.when,
     for_minutes: minutes,
@@ -238,7 +240,7 @@ export function prepareSensorRule(input: SensorRuleInput, state: State): Prepare
       const flag = `/sensors/${levels.raw.v1Id}/state/${input.when === 'dark' ? 'dark' : 'daylight'}`
       const definition = {
         name,
-        status: 'enabled',
+        status: input.enabled === false ? 'disabled' : 'enabled',
         conditions: [
           // Checked on every report rather than on a change, so a room that is already dark at the start still counts.
           { address: `/sensors/${levels.raw.v1Id}/state/lastupdated`, operator: 'dx' },

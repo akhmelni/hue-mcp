@@ -11,8 +11,8 @@ over your local network. It also has a command line and an optional browser UI.
 
 - **Preview first.** Every change is planned as from → to, listing each light it affects. Applying it
   is a separate step, and it's refused if the bridge changed in between.
-- **Backups.** Scenes, automations, switches and sensor rules are saved before they're changed or
-  deleted, and can be restored.
+- **Backups.** Your whole setup is saved when you connect, and each scene, automation, switch and sensor
+  rule again before it's changed or deleted. Restore everything, or just one thing.
 - **More than on and off.** Scenes, time-of-day smart scenes, wake-up and bedtime fades, schedules, and
   what each switch button does.
 - **Light sensor rules.** Lights that follow how bright the room is, using the sensor in a Hue motion
@@ -22,50 +22,70 @@ Automations and rules run on the bridge itself, so they keep working with your c
 
 *Unofficial. Not affiliated with or endorsed by Signify or Philips Hue.*
 
-## Install
+## Set it up with Claude
 
-You need [Node.js](https://nodejs.org) 20 or later, and a Hue Bridge on the same network. hue-mcp isn't
-on npm yet, so build it from source:
+You need a Hue Bridge and [Claude Code](https://claude.com/claude-code), on a computer on the same network
+as the bridge. Open Claude Code and paste this:
+
+```
+Set up https://github.com/akhmelni/hue-mcp for me. Clone it, then follow the setup steps in its CLAUDE.md.
+```
+
+Claude does the rest with you. It:
+
+1. installs anything that's missing, such as Node.js, after asking you
+2. downloads and builds hue-mcp
+3. connects to your bridge, asking you to press the round button on top of it
+4. **saves a backup of your current setup**: rooms, scenes, automations and switches
+5. connects itself to your lights, and shows you what it found
+
+Then start a new session and ask something like "what are my lights doing?" or "make the evenings warmer".
+
+If you change your mind about anything, ask Claude to restore it from the backup.
+
+<details>
+<summary><strong>Set it up by hand</strong></summary>
+
+You need Git and [Node.js](https://nodejs.org) 20 or later. hue-mcp isn't on npm, so build it from source:
 
 ```bash
 git clone https://github.com/akhmelni/hue-mcp.git
 cd hue-mcp
 npm install
 npm link
-```
-
-`npm link` makes the `hue-mcp` command available everywhere. Then connect it to your bridge, pressing
-the round link button on top of it when asked:
-
-```bash
 hue-mcp pair
 ```
 
-## Connect your assistant
-
-**Claude Code:**
+`npm link` makes the `hue-mcp` command available everywhere. `pair` asks you to press the button on the
+bridge, then saves a backup. Then connect Claude Code:
 
 ```bash
 claude mcp add --scope user hue -- hue-mcp mcp
 ```
 
-**Other MCP clients** (Claude Desktop and others) take a configuration like this. If the client can't
-find `hue-mcp`, use `node` as the command and the full path to `dist/cli.js` as the first argument.
+[`.claude/skills`](.claude/skills) teaches Claude the details of scenes, automations, switches and sensors.
+The skills load by themselves inside this folder; copy them to `~/.claude/skills` to use them anywhere.
+
+</details>
+
+<details>
+<summary><strong>Other assistants</strong></summary>
+
+Claude Desktop and other MCP clients take a configuration like this, with the full path to where you
+cloned it:
 
 ```json
-{ "mcpServers": { "hue": { "command": "hue-mcp", "args": ["mcp"] } } }
+{ "mcpServers": { "hue": { "command": "node", "args": ["/full/path/to/hue-mcp/dist/cli.js", "mcp"] } } }
 ```
 
-Then ask "what are my lights doing?"
+</details>
 
-The server can't tell who approved a change, so keep your client's confirmation prompt on for
-`apply_plan`. Every other tool except `pair_bridge` is read-only, so those are safe to allow.
-
-**Skills.** [`.claude/skills`](.claude/skills) teaches Claude the details of scenes, automations,
-switches and sensors. They load automatically inside this folder; copy them to `~/.claude/skills` to use
-them anywhere.
+**Keep the confirmation prompt on for `apply_plan`.** The server can't tell who approved a change, so that
+prompt is your final check. The tools that look things up or preview changes are safe to always allow.
 
 ## Browser UI
+
+Ask Claude to open it, or run:
 
 ```bash
 hue-mcp ui
@@ -77,10 +97,14 @@ the preview step. It doesn't show light sensor rules yet; use `hue-mcp status` f
 
 ## Command line
 
+If Claude set this up, the command is `node dist/cli.js` in the hue-mcp folder; run `npm link` there to get the
+shorter `hue-mcp`.
+
 ```bash
 hue-mcp status
 hue-mcp set room/Kitchen '{"on":true,"brightness":60,"kelvin":2700}'            # shows from → to
 hue-mcp set room/Kitchen '{"on":true,"brightness":60,"kelvin":2700}' --apply    # does it
+hue-mcp backup                                                                  # saves everything
 hue-mcp help
 ```
 
@@ -92,7 +116,8 @@ hue-mcp help
 | `get_resource` | Lists resources, or shows one in full |
 | `plan_change` | Previews changes to lights, scenes, automations and switches |
 | `plan_sensor_rule`, `plan_light_levels` | Previews light sensor rules, and what counts as dark or bright |
-| `list_backups`, `plan_restore` | Finds a backup and previews putting it back |
+| `create_backup` | Saves everything on the bridge to a file on your computer |
+| `list_backups`, `plan_restore` | Finds a backup and previews putting all or part of it back |
 | `apply_plan` | Makes a previewed change |
 | `find_bridges`, `pair_bridge` | Sets up the bridge |
 

@@ -257,12 +257,12 @@ function pinTargets(operations: Operation[], state: State): Operation[] {
 
 let planCount = 0
 
-export async function makePlan(bridge: HueBridge, operations: Operation[]): Promise<Plan> {
+export async function makePlan(bridge: HueBridge, operations: Operation[], extraNotes: string[] = []): Promise<Plan> {
   if (!operations.length) throw new Error('Nothing to plan')
   const state = await readState(bridge)
   const pinned = pinTargets(operations, state)
   const { after, notes } = prepare(pinned, state)
-  return { id: `plan-${++planCount}-${Math.random().toString(36).slice(2, 8)}`, operations: pinned, lines: diff(state, after), notes, createdAt: Date.now() }
+  return { id: `plan-${++planCount}-${Math.random().toString(36).slice(2, 8)}`, operations: pinned, lines: diff(state, after), notes: [...extraNotes, ...notes], createdAt: Date.now() }
 }
 
 /** Applies a plan, unless the bridge has changed so that the from → to that was shown no longer holds. */
@@ -325,28 +325,92 @@ function readBackup(file: string): Resource {
   return JSON.parse(fs.readFileSync(full, 'utf8')) as Resource
 }
 
+/** Saves everything on the bridge in one file: scenes, automations, switches, sensor rules and what each light is doing. */
+export async function saveFullBackup(bridge: HueBridge): Promise<{ file: string; summary: string }> {
+  const resources = await readState(bridge)
+  const file = saveBackup({ id: 'all', type: 'full_backup', metadata: { name: 'Everything on the bridge' }, resources })
+  const count = (type: string, one: string): string | null => {
+    const n = resources.filter((r) => r.type === type).length
+    return n ? `${n} ${one}${n === 1 ? '' : 's'}` : null
+  }
+  const parts = [count('room', 'room'), count('zone', 'zone'), count('scene', 'scene'), count('smart_scene', 'smart scene'), count('behavior_instance', 'automation or switch setup'), count('sensor_rule', 'sensor rule')]
+  return { file, summary: parts.filter(Boolean).join(', ') }
+}
+
+/** What a restore puts back, in the order that lets later items refer to earlier ones. */
 const RESTORED_FIELDS: Record<string, string[]> = {
+  room: ['metadata', 'children'],
+  zone: ['metadata', 'children'],
   scene: ['metadata', 'actions', 'palette', 'speed', 'auto_dynamic'],
   smart_scene: ['metadata', 'week_timeslots', 'transition_duration'],
   behavior_instance: ['metadata', 'enabled', 'configuration'],
-  room: ['metadata', 'children'],
-  zone: ['metadata', 'children']
+  light_levels: [],
+  sensor_rule: []
 }
 
-/** The operation that puts a backed-up resource back: an update if it still exists, otherwise a new one. */
-export async function restoreOperation(bridge: HueBridge, file: string): Promise<Operation> {
-  const saved = readBackup(file)
-  if (saved.type === 'sensor_rule') {
-    if (saved.custom) throw new Error('This rule wasn\'t made by hue-mcp, so it can\'t be restored automatically.')
-    const { when, for_minutes, between, turn, brightness, kelvin, lights, watch, sensor } = saved
-    return { action: 'sensor_rule', rule: { name: saved.metadata!.name!, when, for_minutes, between, turn, brightness, kelvin, lights, watch, sensor } }
+export interface Restore {
+  operations: Operation[]
+  notes: string[]
+}
+
+/**
+ * The operations that put a backup back: updates for what still exists, new resources for what was
+ * deleted, nothing for what already matches. `item` ("scene/Relax") picks one thing out of a full backup.
+ */
+export async function restoreOperations(bridge: HueBridge, file: string, item?: string): Promise<Restore> {
+  const backup = readBackup(file)
+  const full = backup.type === 'full_backup'
+  const wanted: State = !full ? [backup] : item ? [resolveTarget(item, backup.resources)] : backup.resources
+  if (wanted.length === 1 && !(wanted[0].type in RESTORED_FIELDS)) throw new Error(`Restoring a ${wanted[0].type} isn't supported`)
+
+  const state = await readState(bridge)
+  const byId = indexById(state)
+  const operations: Operation[] = []
+  const notes: string[] = []
+  /** Old ids of deleted things → the placeholder for their replacement. */
+  const replaced = new Map<string, string>()
+  const relink = <T>(value: T): T => {
+    let text = JSON.stringify(value)
+    for (const [old, placeholder] of replaced) text = text.replaceAll(old, placeholder)
+    return JSON.parse(text)
   }
-  const fields = RESTORED_FIELDS[saved.type]
-  if (!fields) throw new Error(`Restoring a ${saved.type} isn't supported`)
-  const body = Object.fromEntries(fields.filter((f) => saved[f] !== undefined).map((f) => [f, saved[f]]))
-  const exists = (await readState(bridge)).some((r) => r.id === saved.id)
-  if (exists) return { action: 'update', target: `${saved.type}/${saved.id}`, body }
-  if (saved.group) body.group = saved.group
-  if (saved.script_id) body.script_id = saved.script_id
-  return { action: 'create', type: saved.type, body }
+
+  for (const type of Object.keys(RESTORED_FIELDS)) {
+    for (const saved of wanted.filter((r) => r.type === type)) {
+      const name = saved.metadata?.name ?? saved.id
+      if (type === 'light_levels') {
+        const current = state.find((r) => r.id === saved.id)
+        if (!current) notes.push(`The light sensor "${name}" is gone, so its levels can't be restored.`)
+        else if (current.dark_below !== saved.dark_below || current.bright_from !== saved.bright_from) {
+          operations.push({ action: 'light_levels', levels: { sensor: current.metadata!.name, dark_below: saved.dark_below, bright_from: saved.bright_from } })
+        }
+        continue
+      }
+      if (type === 'sensor_rule') {
+        const current = state.find((r) => r.type === type && r.metadata?.name === name)
+        if (current && !diff([current], [{ ...saved, id: current.id }]).length) continue
+        if (saved.custom) {
+          notes.push(`The rule "${name}" wasn't made by hue-mcp, so it can't be restored automatically.`)
+          continue
+        }
+        const { when, for_minutes, between, turn, brightness, kelvin, lights, watch, sensor, enabled } = saved
+        operations.push({ action: 'sensor_rule', rule: { name, when, for_minutes, between, turn, brightness, kelvin, lights, watch, sensor, enabled } })
+        continue
+      }
+      const body = relink(Object.fromEntries(RESTORED_FIELDS[type].filter((f) => saved[f] !== undefined).map((f) => [f, saved[f]])))
+      const current = byId.get(saved.id)
+      if (current) {
+        // Only what differs: the bridge refuses some fields on some resources even when unchanged.
+        const changed = Object.fromEntries(Object.entries(body).filter(([k, v]) => diff([{ ...current, [k]: undefined }], [{ ...current, [k]: v }]).join() !== diff([{ ...current, [k]: undefined }], [current]).join()))
+        if (Object.keys(changed).length) operations.push({ action: 'update', target: `${type}/${saved.id}`, body: changed })
+        continue
+      }
+      if (saved.group) body.group = relink(saved.group)
+      if (saved.script_id) body.script_id = saved.script_id
+      operations.push({ action: 'create', type, body })
+      replaced.set(saved.id, `$created:${operations.length}`)
+    }
+  }
+  if (full && !item) notes.push('Anything added since this backup is kept. Whether lights are on, and their current look, isn\'t restored.')
+  return { operations, notes }
 }

@@ -5,12 +5,17 @@ description: Connect hue-mcp to a Philips Hue Bridge - find the bridge, pair wit
 
 # Hue setup
 
+If the Hue tools aren't available at all, or this is a first install, follow "Setting it up" in the
+hue-mcp folder's `CLAUDE.md` instead. The steps below are for connecting a bridge through the tools.
+
 1. Call `get_status`. If it lists lights, it's already set up.
 2. Call `find_bridges` for the bridge's address. If it finds none, ask the user for it: it's in the
    Hue app under the bridge's settings.
 3. **Ask the user to press the round link button on top of the bridge**, then call `pair_bridge`
    with the address. It waits up to 40 seconds. You can't press the button for them.
-4. Call `get_status` again and tell the user which rooms and lights it found.
+4. Pairing also saves a full backup of the current setup. Tell the user what was saved, and that you can
+   restore any of it. If it didn't say so, call `create_backup`.
+5. Call `get_status` again and tell the user which rooms and lights it found.
 
 The key is saved in `~/.hue-mcp/config.json`. Never show it to the user or commit it.
 

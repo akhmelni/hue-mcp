@@ -1,10 +1,11 @@
 // The `hue-mcp` command. Started by an MCP client it is the server; in a terminal it's a command line for the bridge.
 
 import { spawn } from 'node:child_process'
+import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { discoverBridges, HueBridge, pairWhenPressed } from '../core/bridge.ts'
-import { applyPlan, listBackups, makePlan, restoreOperation, type Operation } from '../core/changes.ts'
-import { loadConfig, saveConfig } from '../core/config.ts'
+import { applyPlan, listBackups, makePlan, restoreOperations, saveFullBackup, type Operation } from '../core/changes.ts'
+import { BACKUP_DIR, loadConfig, saveConfig } from '../core/config.ts'
 import { indexById, labelOf, readState, resolveTarget } from '../core/state.ts'
 import { describeStatus } from '../core/status.ts'
 import { runMcpServer } from '../mcp/server.ts'
@@ -13,7 +14,8 @@ import { startUiServer } from '../ui-server/server.ts'
 const HELP = `hue-mcp ${__VERSION__}: control a Philips Hue bridge. Unofficial.
 
 Setting up
-  pair [ip]                       Get a key from the bridge (press its link button when asked)
+  pair [ip]                       Get a key from the bridge (press its link button when asked),
+                                  then back up the current setup
   mcp                             Run the MCP server; your MCP client starts this
   ui [--port <n>] [--no-open]     Open the browser UI, until you press Ctrl+C
 
@@ -21,6 +23,7 @@ Reading
   status                          Lights, scenes, automations, switches and sensors
   find <type> [text]              List resources, e.g. find scene relax
   get <type>/<name|id>            Full JSON of one resource
+  backup                          Save everything on the bridge to a file
   backups                         List backups
 
 Changing: these only show the planned from → to. Add --apply to make the change.
@@ -31,7 +34,7 @@ Changing: these only show the planned from → to. Add --apply to make the chang
   rule '<json>'                   Add or replace a light sensor rule, e.g.
                                   '{"name":"Dark on","when":"dark","lights":["room/Office"],"turn":"on","brightness":75}'
   levels <dark_below> <bright_from>   Set what the light sensor counts as dark and bright
-  restore <backup file>           Put a backup back
+  restore <backup file> [item]    Put a backup back, or one item from it, e.g. scene/Relax
 `
 
 function connect(): HueBridge {
@@ -49,8 +52,8 @@ function parseJson(text: string | undefined): any {
   }
 }
 
-async function change(bridge: HueBridge, operation: Operation, apply: boolean): Promise<void> {
-  const plan = await makePlan(bridge, [operation])
+async function change(bridge: HueBridge, operations: Operation[], apply: boolean, notes: string[] = []): Promise<void> {
+  const plan = await makePlan(bridge, operations, notes)
   console.log('Planned (from → to):')
   console.log(plan.lines.length ? plan.lines.join('\n') : '  no visible change')
   for (const note of plan.notes) console.log(`note: ${note}`)
@@ -71,7 +74,18 @@ async function pair(ip?: string): Promise<void> {
   }
   console.log(`Press the round link button on top of the bridge at ${address} (waiting 60 seconds)…`)
   saveConfig(await pairWhenPressed(address, 60_000))
-  console.log('Paired. Try: hue-mcp status')
+  console.log('Paired.')
+  const bridge = connect()
+  try {
+    await backUp(bridge)
+  } finally {
+    bridge.close()
+  }
+}
+
+async function backUp(bridge: HueBridge): Promise<void> {
+  const { file, summary } = await saveFullBackup(bridge)
+  console.log(`Backed up ${summary}.\nSaved to ${path.join(BACKUP_DIR, file)}`)
 }
 
 async function ui(port: string | undefined, open: boolean): Promise<void> {
@@ -130,17 +144,22 @@ async function main(): Promise<void> {
       case 'get':
         return console.log(JSON.stringify(resolveTarget(need(a, 'get <type>/<name|id>'), await readState(bridge)), null, 2))
       case 'set':
-        return await change(bridge, { action: 'update', target: need(a, 'set <type>/<name|id> \'<json>\''), body: parseJson(b) }, apply)
+        return await change(bridge, [{ action: 'update', target: need(a, 'set <type>/<name|id> \'<json>\''), body: parseJson(b) }], apply)
       case 'create':
-        return await change(bridge, { action: 'create', type: need(a, 'create <type> \'<json>\''), body: parseJson(b) }, apply)
+        return await change(bridge, [{ action: 'create', type: need(a, 'create <type> \'<json>\''), body: parseJson(b) }], apply)
       case 'delete':
-        return await change(bridge, { action: 'delete', target: need(a, 'delete <type>/<name|id>'), force: values.force }, apply)
+        return await change(bridge, [{ action: 'delete', target: need(a, 'delete <type>/<name|id>'), force: values.force }], apply)
       case 'rule':
-        return await change(bridge, { action: 'sensor_rule', rule: parseJson(a) }, apply)
+        return await change(bridge, [{ action: 'sensor_rule', rule: parseJson(a) }], apply)
       case 'levels':
-        return await change(bridge, { action: 'light_levels', levels: { dark_below: Number(a), bright_from: Number(b) } }, apply)
-      case 'restore':
-        return await change(bridge, await restoreOperation(bridge, need(a, 'restore <backup file>')), apply)
+        return await change(bridge, [{ action: 'light_levels', levels: { dark_below: Number(a), bright_from: Number(b) } }], apply)
+      case 'backup':
+        return await backUp(bridge)
+      case 'restore': {
+        const { operations, notes } = await restoreOperations(bridge, need(a, 'restore <backup file> [item]'), b)
+        if (!operations.length) return console.log(['Everything already matches this backup.', ...notes.map((n) => `note: ${n}`)].join('\n'))
+        return await change(bridge, operations, apply, notes)
+      }
       default:
         throw new Error(`Unknown command "${command}". See: hue-mcp help`)
     }

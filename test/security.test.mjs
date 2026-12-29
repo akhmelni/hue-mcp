@@ -29,6 +29,7 @@ test('pairing waits for the button and saves a private file', async () => {
   const paired = await fresh.callTool({ name: 'pair_bridge', arguments: { ip: bridge.address } })
   await fresh.close()
   assert.match(paired.content[0].text, /Paired\. Lights: Desk, Shelf, Strip/)
+  assert.match(paired.content[0].text, /Saved a backup of the current setup \(1 zone, 2 scenes, 1 smart scene/)
   assert.doesNotMatch(paired.content[0].text, new RegExp(KEY))
   assert.equal(fs.statSync(path.join(home, 'config.json')).mode & 0o777, 0o600)
 })

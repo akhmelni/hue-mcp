@@ -5,9 +5,9 @@ import { apply, bridge, call, client, plan, update, useBridge } from './helpers.
 
 useBridge()
 
-test('only apply_plan and pair_bridge are marked as making changes', async () => {
+test('read-only tools are marked as such', async () => {
   const { tools } = await client.listTools()
-  assert.deepEqual(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort(), ['apply_plan', 'pair_bridge'])
+  assert.deepEqual(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort(), ['apply_plan', 'create_backup', 'pair_bridge'])
 })
 
 test('status reads the bridge', async () => {

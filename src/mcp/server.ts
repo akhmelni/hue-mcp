@@ -4,7 +4,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { discoverBridges, HueBridge, pairWhenPressed } from '../core/bridge.ts'
-import { applyPlan, listBackups, makePlan, restoreOperation, type Operation, type Plan } from '../core/changes.ts'
+import { applyPlan, listBackups, makePlan, restoreOperations, saveFullBackup, type Operation, type Plan } from '../core/changes.ts'
 import { loadConfig, saveConfig } from '../core/config.ts'
 import { indexById, labelOf, nameOf, readState, resolveTarget } from '../core/state.ts'
 import { describeStatus } from '../core/status.ts'
@@ -59,8 +59,8 @@ export async function runMcpServer(): Promise<void> {
 
   const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
 
-  const plan = async (operations: Operation[]) => {
-    const made = await makePlan(connected(), operations)
+  const plan = async (operations: Operation[], extraNotes: string[] = []) => {
+    const made = await makePlan(connected(), operations, extraNotes)
     for (const [id, old] of plans) if (Date.now() - old.createdAt > PLAN_LIFETIME_MS) plans.delete(id)
     const notes = made.notes.map((n) => `note: ${n}`)
     if (!made.lines.length && operations.every((op) => op.action !== 'update')) return text('Nothing would change.')
@@ -138,9 +138,18 @@ export async function runMcpServer(): Promise<void> {
     annotations: PLAN
   }, (levels) => plan([{ action: 'light_levels', levels }]))
 
+  server.registerTool('create_backup', {
+    title: 'Back up everything',
+    description: 'Saves every room, zone, scene, automation, switch setup and sensor rule to a file on this computer. Changes nothing on the bridge. Pairing does this automatically; use it before big changes.',
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+  }, async () => {
+    const { file, summary } = await saveFullBackup(connected())
+    return text(`Saved ${file}: ${summary}.`)
+  })
+
   server.registerTool('list_backups', {
     title: 'List backups',
-    description: 'Copies saved before scenes, automations, switches and sensor rules were changed or deleted, newest first.',
+    description: 'Full backups, and the copies saved before each change or deletion, newest first.',
     annotations: READ
   }, async () => {
     const all = listBackups()
@@ -149,10 +158,17 @@ export async function runMcpServer(): Promise<void> {
 
   server.registerTool('plan_restore', {
     title: 'Preview restoring a backup',
-    description: 'Previews putting a backed-up scene, automation, switch or sensor rule back the way it was. Changes nothing.',
-    inputSchema: { file: z.string().describe('File name from list_backups') },
+    description: 'Previews putting scenes, automations, switches and sensor rules back the way they were in a backup. Changes nothing.',
+    inputSchema: {
+      file: z.string().describe('File name from list_backups'),
+      item: z.string().optional().describe('With a full backup, restore only this: "type/Name" or "type/id". Leave out to restore everything that differs.')
+    },
     annotations: PLAN
-  }, async ({ file }) => plan([await restoreOperation(connected(), file)]))
+  }, async ({ file, item }) => {
+    const { operations, notes } = await restoreOperations(connected(), file, item)
+    if (!operations.length) return text(['Everything already matches this backup.', ...notes.map((n) => `note: ${n}`)].join('\n'))
+    return plan(operations, notes)
+  })
 
   server.registerTool('apply_plan', {
     title: 'Make the planned change',
@@ -182,7 +198,7 @@ export async function runMcpServer(): Promise<void> {
 
   server.registerTool('pair_bridge', {
     title: 'Pair with a bridge',
-    description: 'Gets a key from the bridge and saves it on this computer. Someone must press the round link button on the bridge: ask the user to press it, then call this. It waits up to 40 seconds. Replaces any saved bridge.',
+    description: 'Gets a key from the bridge, saves it on this computer, and backs up the current setup. Someone must press the round link button on the bridge: ask the user to press it, then call this. It waits up to 40 seconds. Replaces any saved bridge.',
     inputSchema: { ip: z.string().describe('The bridge\'s IP address') },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
   }, async ({ ip }) => {
@@ -193,7 +209,8 @@ export async function runMcpServer(): Promise<void> {
     plans.clear()
     const state = await readState(connected())
     const byId = indexById(state)
-    return text(`Paired. Lights: ${state.filter((r) => r.type === 'light').map((l) => nameOf(l, byId)).join(', ')}`)
+    const { file, summary } = await saveFullBackup(connected())
+    return text(`Paired. Lights: ${state.filter((r) => r.type === 'light').map((l) => nameOf(l, byId)).join(', ')}\nSaved a backup of the current setup (${summary}): ${file}`)
   })
 
   await server.connect(new StdioServerTransport())
