@@ -1,0 +1,47 @@
+{
+  "name": "hue-mcp",
+  "version": "0.1.0",
+  "description": "Unofficial MCP server, command line and optional browser UI for Philips Hue bridges. Every change is previewed before it is made.",
+  "license": "MIT",
+  "author": "akhmelni",
+  "type": "module",
+  "bin": {
+    "hue-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    ".claude/skills"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "vite build ui && node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "philips-hue",
+    "hue",
+    "smart-home",
+    "lights"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
